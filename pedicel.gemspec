@@ -18,14 +18,10 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency 'bigdecimal'
   s.add_runtime_dependency 'logger'
   s.add_runtime_dependency 'dry-validation', '>= 1.9'
-  s.add_runtime_dependency 'dry-schema'
-  s.add_runtime_dependency 'dry-logic'
 
   s.required_ruby_version = '>= 2.7.4'
 
-  s.add_development_dependency 'ostruct'
   s.add_development_dependency 'pedicel-pay', '>= 0.0.8'
-  s.add_development_dependency 'pry'
   s.add_development_dependency 'rake'
-  s.add_development_dependency 'rspec'
+  s.add_development_dependency 'rspec', '>= 3'
 end
