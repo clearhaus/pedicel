@@ -7,14 +7,12 @@ This Ruby gem will help you handle an Apple Pay `PKPaymentToken`.
 ## Usage
 
 ```ruby
-# Parse the payment token into a hash.
-apple_pay_payment_token_hash = JSON.parse(apple_pay_payment_token_json)
-
-# Instantiate.
+# Instantiate with the payment token as a JSON string or an already parsed hash.
 # Validates the content of the Apple Pay payment token according to step 1 of
 # https://developer.apple.com/library/content/documentation/PassKit/Reference/PaymentTokenJSON/PaymentTokenJSON.html
-# A Pedicel::Validator::Error is raised if the content is invalid.
-pedicel = Pedicel::EC.new(apple_pay_payment_token_hash)
+# A Pedicel::TokenFormatError is raised if the token is not a JSON object, and a
+# Pedicel::Validator::Error if its content is invalid.
+pedicel = Pedicel::EC.new(apple_pay_payment_token_json)
 
 # Decrypt using the symmetric key directly.
 # The symmetric key `sk` is derived from the Payment Processing Certificate's
@@ -73,7 +71,7 @@ puts '', 'Trust your newly-generated root CA certificate:'
 c = Pedicel::DEFAULT_CONFIG.merge(trusted_ca_pem: backend.ca_certificate.to_pem)
 pp c
 
-pedicel = Pedicel::EC.new(JSON.parse(apple_pay_payment_token_json), config: c)
+pedicel = Pedicel::EC.new(apple_pay_payment_token_json, config: c)
 
 puts '','Your decrypted data:'
 data = pedicel.decrypt(private_key: client.key, certificate: client.certificate)
