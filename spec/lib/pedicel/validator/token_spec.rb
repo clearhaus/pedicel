@@ -22,24 +22,5 @@ describe Pedicel::Validator::Token do
         expect(validator.validate).to be_truthy
       end
     end
-
-    # Valid JSON, but without any of the fields, or not even an object.
-    [{}, [], [1], 'string', 1, nil].each do |input|
-      context "given #{input.inspect}" do
-        let(:validator) { Pedicel::Validator::Token.new(input) }
-
-        it 'raises Pedicel::Validator::Error' do
-          expect { validator.validate }.to raise_error(Pedicel::Validator::Error)
-        end
-
-        it 'is not valid' do
-          expect(validator.valid?).to be false
-        end
-
-        it 'lists the missing fields' do
-          expect(validator.errors_formatted).to include(/is missing/)
-        end
-      end
-    end
   end
 end

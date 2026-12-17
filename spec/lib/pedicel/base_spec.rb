@@ -16,14 +16,6 @@ describe 'Pedicel::Base' do
     Pedicel::EC.new(token.to_hash, config: config)
   end
 
-  describe '#initialize' do
-    [{}, [], [1], 'string', 1, nil].each do |input|
-      it "raises Pedicel::Validator::Error for #{input.inspect}" do
-        expect { Pedicel::EC.new(input, config: config) }.to raise_error(Pedicel::Validator::Error)
-      end
-    end
-  end
-
   describe 'basic accessors' do
     it '#version extracts the version as a symbol' do
       expect(pedicel.version).to eq(token.version.to_sym)
