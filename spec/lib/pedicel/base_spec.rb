@@ -16,6 +16,37 @@ describe 'Pedicel::Base' do
     Pedicel::EC.new(token.to_hash, config: config)
   end
 
+  describe '#initialize' do
+    it 'accepts the token as a JSON string' do
+      pedicel # Encrypts and signs the token.
+      from_json = Pedicel::EC.new(token.to_json, config: config)
+
+      expect(from_json.version).to eq(pedicel.version)
+      expect(from_json.encrypted_data).to eq(pedicel.encrypted_data)
+      expect(from_json.signature).to eq(pedicel.signature)
+      expect(from_json.transaction_id).to eq(pedicel.transaction_id)
+      expect(from_json.ephemeral_public_key).to eq(pedicel.ephemeral_public_key)
+    end
+
+    ['[]', '[1]', '"string"', '1', 'null', [], [1], 1, nil].each do |input|
+      it "rejects #{input.inspect}, which is not an object" do
+        expect { Pedicel::EC.new(input, config: config) }.to raise_error(Pedicel::TokenFormatError, 'token JSON must be an object')
+      end
+    end
+
+    ['', 'not json', '{'].each do |input|
+      it "rejects #{input.inspect}, which is not JSON" do
+        expect { Pedicel::EC.new(input, config: config) }.to raise_error(Pedicel::TokenFormatError, /\Atoken JSON is invalid, /)
+      end
+    end
+
+    ['{}', {}].each do |input|
+      it "reports the missing fields for #{input.inspect}" do
+        expect { Pedicel::EC.new(input, config: config) }.to raise_error(Pedicel::Validator::Error, /version/)
+      end
+    end
+  end
+
   describe 'basic accessors' do
     it '#version extracts the version as a symbol' do
       expect(pedicel.version).to eq(token.version.to_sym)
@@ -59,7 +90,7 @@ describe 'Pedicel::Base' do
       token_hash.merge!(data: Base64.encode64(PedicelPay::Helper.encrypt(data: unencrypted_data, key: key)))
 
       expect(Pedicel::Validator::Token).to receive(:new).and_return(double(validate: true, output: token_hash))
-      expect(Pedicel::Base.new(:anything).decrypt_aes(key: key)).to eq(unencrypted_data)
+      expect(Pedicel::Base.new({}).decrypt_aes(key: key)).to eq(unencrypted_data)
     end
 
     it 'errs when the wrong key is given' do
@@ -68,15 +99,15 @@ describe 'Pedicel::Base' do
       token_hash.merge!(data: Base64.encode64(PedicelPay::Helper.encrypt(data: unencrypted_data, key: key)))
 
       expect(Pedicel::Validator::Token).to receive(:new).twice.and_return(double(validate: true, output: token_hash))
-      expect(Pedicel::Base.new(:anything).decrypt_aes(key: key)).to eq(unencrypted_data)
-      expect{Pedicel::Base.new(:anything).decrypt_aes(key: wrong_key)}.to raise_error(Pedicel::AesKeyError)
+      expect(Pedicel::Base.new({}).decrypt_aes(key: key)).to eq(unencrypted_data)
+      expect{Pedicel::Base.new({}).decrypt_aes(key: wrong_key)}.to raise_error(Pedicel::AesKeyError)
     end
 
     it 'errs when an invalid key is given' do
       invalid_key = 'invalid key' # Invalid length; should be 32 bytes.
 
       expect(Pedicel::Validator::Token).to receive(:new).and_return(double(validate: true, output: token_hash))
-      expect{Pedicel::Base.new(:anything).decrypt_aes(key: invalid_key)}.to raise_error(Pedicel::AesKeyError)
+      expect{Pedicel::Base.new({}).decrypt_aes(key: invalid_key)}.to raise_error(Pedicel::AesKeyError)
     end
   end
 
@@ -145,7 +176,7 @@ describe 'Pedicel::Base' do
         token.signature = nil
 
         expect(Pedicel::Validator::Token).to receive(:new).and_return(double(validate: true, output: JSON.parse(token.to_json, symbolize_names: true)))
-        pedicel = Pedicel::EC.new(:anything)
+        pedicel = Pedicel::EC.new({})
 
         expect{pedicel.verify_signature}.to raise_error(Pedicel::SignatureError, /no signature/)
       end
@@ -155,7 +186,7 @@ describe 'Pedicel::Base' do
         token.signature = 'invalid signature'
 
         expect(Pedicel::Validator::Token).to receive(:new).and_return(double(validate: true, output: JSON.parse(token.to_json, symbolize_names: true)))
-        pedicel = Pedicel::EC.new(:anything)
+        pedicel = Pedicel::EC.new({})
 
         expect{pedicel.verify_signature}.to raise_error(Pedicel::SignatureError, /invalid PKCS/)
       end

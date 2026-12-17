@@ -1,3 +1,4 @@
+require 'json'
 require 'openssl'
 require 'base64'
 require 'pedicel/validator'
@@ -8,12 +9,22 @@ module Pedicel
 
     attr_reader :config
 
+    # token:: Apple Pay payment token, as a JSON string or an already parsed hash.
     def initialize(token, config: Pedicel::DEFAULT_CONFIG)
-      validation = Validator::Token.new(token)
+      validation = Validator::Token.new(parse_token(token))
       validation.validate
 
       @token  = validation.output
       @config = config
+    end
+
+    private def parse_token(token)
+      token = JSON.parse(token) if token.is_a?(String)
+      raise TokenFormatError, 'token JSON must be an object' unless token.is_a?(Hash)
+
+      token
+    rescue JSON::JSONError => e
+      raise TokenFormatError, "token JSON is invalid, #{e.message}"
     end
 
     def version
